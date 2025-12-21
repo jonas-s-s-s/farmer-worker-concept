@@ -1,0 +1,29 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 23,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "farmer-worker-concept",
+      "generator": "Ninja",
+      "binaryDir": "build",
+      "environment": {
+        "BOOST_PATH": "C:/local/boost_1_89_0/lib64-msvc-14.3/cmake/Boost-1.89.0"
+      },
+      "cacheVariables": {
+        "CMAKE_PREFIX_PATH": "$env{BOOST_PATH}"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "farmer-worker-concept: build",
+      "displayName": "Build farmer-worker-concept",
+      "configurePreset": "farmer-worker-concept",
+      "jobs": 9
+    }
+  ]
+}
