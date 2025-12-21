@@ -1,57 +1,42 @@
+//
+//  Hello World server in C++
+//  Binds REP socket to tcp://*:5555
+//  Expects "Hello" from client, replies with "World"
+//
+#include <zmq.hpp>
+#include <string>
 #include <iostream>
+#ifndef _WIN32
+#include <unistd.h>
+#else
+#include <windows.h>
 
+#define sleep(n)	Sleep(n)
+#endif
 
-#include <pagmo/algorithm.hpp>
+int main () {
+    //  Prepare our context and socket
+    static const int kNumberOfThreads = 2;
+    zmq::context_t context (kNumberOfThreads);
+    zmq::socket_t socket (context, zmq::socket_type::rep);
+    socket.bind ("tcp://*:5555");
 
-#include <pagmo/algorithms/sade.hpp>
+    while (true) {
+        zmq::message_t request;
 
-#include <pagmo/archipelago.hpp>
+        //  Wait for next request from client
+        auto result = socket.recv (request, zmq::recv_flags::none);
+        assert(result.value_or(0) != 0); // Check if bytes received is non-zero
+        std::cout << "Received Hello" << std::endl;
 
-#include <pagmo/problem.hpp>
+        //  Pretend to do some 'work'
+        sleep(1);
 
-#include <pagmo/problems/schwefel.hpp>
-
-using namespace pagmo;
-
-int main(int argc, char* argv[])
-{
-    // 1 - Instantiate a pagmo problem constructing it from a UDP
-
-    // (i.e., a user-defined problem, in this case the 30-dimensional
-
-    // generalised Schwefel test function).
-
-    problem prob{schwefel(30)};
-
-
-    // 2 - Instantiate a pagmo algorithm (self-adaptive differential
-
-    // evolution, 100 generations).
-
-    algorithm algo{sade(100)};
-
-
-    // 3 - Instantiate an archipelago with 16 islands having each 20 individuals.
-
-    archipelago archi{16u, algo, prob, 20u};
-
-
-    // 4 - Run the evolution in parallel on the 16 separate islands 10 times.
-
-    archi.evolve(10);
-
-
-    // 5 - Wait for the evolutions to finish.
-
-    archi.wait_check();
-
-
-    // 6 - Print the fitness of the best solution in each island.
-
-    for (const auto &isl : archi) {
-
-        std::cout << isl.get_population().champion_f()[0] << '\n';
-
+        //  Send reply back to client
+        constexpr std::string_view kReplyString = "World";
+        zmq::message_t reply (kReplyString.length());
+        memcpy (reply.data (), kReplyString.data(), kReplyString.length());
+        socket.send (reply, zmq::send_flags::none);
     }
     return 0;
 }

@@ -19,7 +19,6 @@ message(STATUS "> Eigen3 has been configured.")
 
 #########################################################################################
 # PAGMO
-
 message(AUTHOR_WARNING "Make sure that you've installed Boost and Intel TBB before using the Pagmo library.")
 message(AUTHOR_WARNING "Both Boost and Intel TBB must be in your env PATH variable (e.g. C:\\Program Files (x86)\\Intel\\oneAPI\\tbb\\2022.2\\bin) or else pagmo.dll won't load.'")
 
@@ -31,7 +30,6 @@ if(MSVC)
     target_compile_definitions(pagmo PRIVATE _SILENCE_ALL_MS_EXT_DEPRECATION_WARNINGS)
     target_compile_options(pagmo PRIVATE /W2 /EHsc)
 endif()
-#########################################################################################
 
 # So the EXE find this dll
 set_target_properties(pagmo
@@ -40,11 +38,20 @@ set_target_properties(pagmo
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/src"
 )
 
+#########################################################################################
+# libzmq
+# IMPORTANT: CMake generation step ends with ninja error if this is not set to OFF
+set(ENABLE_PRECOMPILED  OFF CACHE BOOL "" FORCE)
+add_subdirectory(./external/libzmq)
+#########################################################################################
+
+#########################################################################################
+# cppzmq
+set(CPPZMQ_BUILD_TESTS OFF)
+add_subdirectory(./external/cppzmq)
+#########################################################################################
+
+
+
 
 add_subdirectory(src)
-
-
-# Pagmo deps:
-# Boost (must be in env path)
-# Intel TBB (must be in evn path)
-# Eigen3

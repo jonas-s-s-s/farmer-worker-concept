@@ -4,3 +4,9 @@
 [submodule "external/pagmo"]
 	path = external/pagmo
 	url = https://github.com/jonas-s-s-s/pagmo2.git
+[submodule "external/libzmq"]
+	path = external/libzmq
+	url = https://github.com/zeromq/libzmq.git
+[submodule "external/cppzmq"]
+	path = external/cppzmq
+	url = https://github.com/zeromq/cppzmq.git
