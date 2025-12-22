@@ -5,13 +5,15 @@
 
 int main(const int argc, char* argv[])
 {
+    const std::string farmer_address = "tcp://localhost:5000";
+
     if (argc >= 2 && argv[1] == std::string("-run-farmer"))
     {
-        Farmer("tcp://localhost:5000").run();
+        Farmer(farmer_address).run();
     }
     else
     {
-        Worker("tcp://localhost:5000").run();
+        Worker(farmer_address).run();
     }
     return 0;
 }
