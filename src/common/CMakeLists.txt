@@ -1,4 +1,7 @@
 message(STATUS "Executing ./src/common CMakeLists.txt...")
 
 add_library(common INTERFACE)
-target_include_directories(common INTERFACE ./include)
+
+add_subdirectory(messages)
+
+target_link_libraries(common INTERFACE messages)

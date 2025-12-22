@@ -7,11 +7,11 @@ int main(const int argc, char* argv[])
 {
     if (argc >= 2 && argv[1] == std::string("-run-farmer"))
     {
-        Farmer(5000, {"localhost:5001"}).run();
+        Farmer("tcp://localhost:5000").run();
     }
     else
     {
-        Worker().run();
+        Worker("tcp://localhost:5000").run();
     }
     return 0;
 }

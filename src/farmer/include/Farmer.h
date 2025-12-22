@@ -2,15 +2,14 @@
 #include <string>
 #include <vector>
 
+#include "FarmerServer.h"
+
 class Farmer
 {
-std::vector<std::string> _workerIps;
-unsigned short _farmerPort;
+FarmerServer _farmerServer;
 
 public:
-Farmer(const unsigned short farmer_port,const std::vector<std::string>& worker_ips)
-    : _workerIps(worker_ips),
-      _farmerPort(farmer_port)
+Farmer(const std::string& farmerAddress): _farmerServer(farmerAddress)
 {
 }
 
