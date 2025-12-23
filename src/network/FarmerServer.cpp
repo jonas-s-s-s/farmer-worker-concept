@@ -55,7 +55,7 @@ void FarmerServer::server_loop()
     switch (type)
     {
     case MsgType::WORK_REQUEST:
-        _send(workerId, type, _farmerHandlers.workRequest(workerId));
+        _send(workerId, MsgType::FARMER_DATA, _farmerHandlers.workRequest(workerId));
         break;
     case MsgType::WORKER_RESULTS:
         _farmerHandlers.workerResults(workerId, msgpack23::unpack<WorkerResults>(binary));

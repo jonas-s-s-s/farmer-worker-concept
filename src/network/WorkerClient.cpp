@@ -51,18 +51,18 @@ void WorkerClient::_send(MsgType type)
 WorkerClient::WorkerClient(const std::string& farmerAddress) :
     _workerSocket(_ctx, zmq::socket_type::dealer), _threadSocket(_ctx, zmq::socket_type::pair)
 {
-    // Set up callbacks for poller
-    // _poller.add(_workerSocket, zmq::event_flags::pollout,
-    //             [this](zmq::event_flags e)
-    //             {
-    //                 _handleWorkerSocketMsg();
-    //             });
-    //
-    // _poller.add(_threadSocket, zmq::event_flags::pollin,
-    //             [this](zmq::event_flags e)
-    //             {
-    //                 _handleThreadSocketMsg();
-    //             });
+    //Set up callbacks for poller
+    _poller.add(_workerSocket, zmq::event_flags::pollin,
+                [this](zmq::event_flags e)
+                {
+                    _handleWorkerSocketMsg();
+                });
+
+    _poller.add(_threadSocket, zmq::event_flags::pollin,
+                [this](zmq::event_flags e)
+                {
+                    _handleThreadSocketMsg();
+                });
 
     // Thread socket always listens on this address
     _threadSocket.bind("inproc://thread_socket");
@@ -72,8 +72,8 @@ WorkerClient::WorkerClient(const std::string& farmerAddress) :
     _workerSocket.set(zmq::sockopt::routing_id, _workerId);
     _workerSocket.connect(farmerAddress);
 
-    // // Send out initial work request to the farmer
-    // _send(MsgType::WORK_REQUEST);
+    // Send out initial work request to the farmer
+    _send(MsgType::WORK_REQUEST);
 }
 
 void WorkerClient::_handleWorkerSocketMsg()
@@ -121,7 +121,7 @@ void WorkerClient::_handleThreadSocketMsg()
 {
     zmq::message_t msg;
     auto r = _threadSocket.recv(msg, zmq::recv_flags::none);
-
+    _workerThread.join();
     // Send back WorkerResults
     _send(MsgType::WORKER_RESULTS, WorkerResults({3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}));
 
@@ -133,11 +133,5 @@ void WorkerClient::_handleThreadSocketMsg()
 
 void WorkerClient::client_loop()
 {
-    // Send out initial work request to the farmer
-    _send(MsgType::WORK_REQUEST);
-
-    auto [type, binary] = _receive();
-
-
-   // _poller.wait(std::chrono::milliseconds{-1});
+    _poller.wait(std::chrono::milliseconds{-1});
 }
