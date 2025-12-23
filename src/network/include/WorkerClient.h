@@ -12,11 +12,12 @@
 
 class WorkerClient
 {
-    zmq::context_t ctx;
+    zmq::context_t _ctx;
     zmq::socket_t _workerSocket;
     std::string _workerId;
 
     static std::string _generate_worker_id();
+
     std::tuple<MsgType, std::vector<std::byte>> _receive();
 
     template <typename Packable>
@@ -28,7 +29,7 @@ class WorkerClient
 public:
     explicit WorkerClient(const std::string& farmerAddress);
 
-    void server_loop();
+    void client_loop();
 };
 
 template <typename Packable>

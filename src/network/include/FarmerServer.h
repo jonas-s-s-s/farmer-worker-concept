@@ -1,15 +1,31 @@
 #pragma once
 #include <complex.h>
+#include <functional>
 #include <iostream>
 
+#include "FarmerData.h"
 #include "msgpack23.h"
 #include "MsgType.h"
+#include "WorkerResults.h"
 #include "zmq.hpp"
+
+/**
+ * - Farmer provides handler functions to the FarmerServer
+ * - FarmerServer is supposed to handle only networking logic, nothing else
+ * - The actual application functionality is provided by the Farmer via these callbacks
+ */
+struct FarmerHandlers
+{
+    std::function<FarmerData(const std::string& workerId)> workRequest;
+    std::function<void(const std::string& workerId, const WorkerResults& results)> workerResults;
+};
 
 class FarmerServer
 {
-    zmq::context_t ctx;
+    zmq::context_t _ctx;
     zmq::socket_t _farmerSocket;
+
+    FarmerHandlers _farmerHandlers;
 
     /**
      * Receives a message from one of the workers
@@ -34,7 +50,7 @@ class FarmerServer
     void _send(const std::string& workerId, MsgType type);
 
 public:
-    explicit FarmerServer(const std::string& farmerAddress);
+    explicit FarmerServer(const std::string& farmerAddress, FarmerHandlers farmerHandlers);
 
     void server_loop();
 };

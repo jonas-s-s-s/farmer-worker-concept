@@ -1,5 +1,7 @@
 #include "FarmerServer.h"
 
+#include <utility>
+
 #include "FarmerData.h"
 #include "msgpack23.h"
 #include "MsgType.h"
@@ -36,7 +38,8 @@ void FarmerServer::_send(const std::string& workerId, MsgType type)
     _farmerSocket.send(zmq::buffer(""), zmq::send_flags::none);
 }
 
-FarmerServer::FarmerServer(const std::string& farmerAddress) : _farmerSocket{ctx, zmq::socket_type::router}
+FarmerServer::FarmerServer(const std::string& farmerAddress, FarmerHandlers farmerHandlers) :
+    _farmerSocket{_ctx, zmq::socket_type::router}, _farmerHandlers(std::move(farmerHandlers))
 {
     _farmerSocket.bind(farmerAddress);
 }
@@ -45,12 +48,19 @@ void FarmerServer::server_loop()
 {
     auto [workerId, type, binary] = _receive();
 
-    // process incoming message
+    // Incoming message
     std::cout << "From " << workerId << " Type: " << static_cast<int>(type) << std::endl;
 
-
-    // server may reply now or later, or not at all
-    FarmerData a{"SOLVER_ID", "PROBLEM_GUID", {1, 2, 3, 4, 5}, {{"a", {}}, {"b", {}}}};
-    _send(workerId, type, a);
-
+    // Determine farmer's action depending on the message type
+    switch (type)
+    {
+    case MsgType::WORK_REQUEST:
+        _send(workerId, type, _farmerHandlers.workRequest(workerId));
+        break;
+    case MsgType::WORKER_RESULTS:
+        _farmerHandlers.workerResults(workerId, msgpack23::unpack<WorkerResults>(binary));
+        break;
+    default:
+        std::cerr << "WARNING: " << workerId << " sent unhandled message type: " << static_cast<int>(type) << std::endl;
+    }
 }

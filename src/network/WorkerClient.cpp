@@ -1,8 +1,13 @@
 #include "WorkerClient.h"
 
 #include "FarmerData.h"
+#include "WorkerResults.h"
 #include "msgpack23.h"
 #include "MsgType.h"
+
+#include <chrono>
+#include <thread>
+
 
 std::string WorkerClient::_generate_worker_id()
 {
@@ -42,8 +47,8 @@ void WorkerClient::_send(MsgType type)
     _workerSocket.send(zmq::buffer(""), zmq::send_flags::none);
 }
 
-WorkerClient::WorkerClient(const std::string& farmerAddress):
-    _workerSocket(ctx, zmq::socket_type::dealer)
+WorkerClient::WorkerClient(const std::string& farmerAddress) :
+    _workerSocket(_ctx, zmq::socket_type::dealer)
 {
     // By using this ID farmer can send messages to this worker
     _workerId = _generate_worker_id();
@@ -52,12 +57,18 @@ WorkerClient::WorkerClient(const std::string& farmerAddress):
     _workerSocket.connect(farmerAddress);
 }
 
-void WorkerClient::server_loop()
+void WorkerClient::client_loop()
 {
     _send(MsgType::WORK_REQUEST);
 
-
+    // Got work
     auto [type, binary] = _receive();
 
     auto obj = msgpack23::unpack<FarmerData>(binary);
+
+    // Simulate work
+    std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+
+    // Send back WorkerResults
+    _send(MsgType::WORKER_RESULTS, WorkerResults({3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}));
 }

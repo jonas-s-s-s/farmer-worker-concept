@@ -7,7 +7,6 @@ void Worker::run()
     std::cout << "Running Worker..." << std::endl;
     for (;;)
     {
-        _workerServer.server_loop();
-        break;
+        _workerServer.client_loop();
     }
 }
