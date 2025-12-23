@@ -1,7 +1,40 @@
 #include "FarmerServer.h"
 
 #include "FarmerData.h"
+#include "msgpack23.h"
 #include "MsgType.h"
+
+std::tuple<std::string, MsgType, std::vector<std::byte>> FarmerServer::_receive()
+{
+    zmq::message_t identity;
+    zmq::message_t typeMsg;
+    zmq::message_t payloadMsg;
+
+    // No-discard
+    const auto r0 = _farmerSocket.recv(identity);
+    const auto r1 = _farmerSocket.recv(typeMsg);
+    const auto r2 = _farmerSocket.recv(payloadMsg);
+
+    // Identification of the message
+    int type;
+    std::memcpy(&type, typeMsg.data(), sizeof(type));
+
+    // The serialized message object
+    std::vector payloadBinary(
+        static_cast<std::byte*>(payloadMsg.data()),
+        static_cast<std::byte*>(payloadMsg.data()) + payloadMsg.size()
+    );
+
+    return {identity.to_string(), static_cast<MsgType>(type), payloadBinary};
+}
+
+void FarmerServer::_send(const std::string& workerId, MsgType type)
+{
+    const int typeInt = static_cast<int>(type);
+    _farmerSocket.send(zmq::buffer(workerId), zmq::send_flags::sndmore);
+    _farmerSocket.send(zmq::buffer(&typeInt, sizeof(typeInt)), zmq::send_flags::sndmore);
+    _farmerSocket.send(zmq::buffer(""), zmq::send_flags::none);
+}
 
 FarmerServer::FarmerServer(const std::string& farmerAddress) : _farmerSocket{ctx, zmq::socket_type::router}
 {
@@ -10,61 +43,14 @@ FarmerServer::FarmerServer(const std::string& farmerAddress) : _farmerSocket{ctx
 
 void FarmerServer::server_loop()
 {
-    zmq::message_t identity;
-    zmq::message_t type;
-    zmq::message_t payload;
-
-    _farmerSocket.recv(identity);
-    _farmerSocket.recv(type);
-    _farmerSocket.recv(payload);
-
-    std::string client_id(
-        static_cast<char*>(identity.data()), identity.size()
-    );
-
-    int msgIntReceived;
-    std::memcpy(&msgIntReceived, type.data(), sizeof(msgIntReceived));
-    MsgType msgReceived = static_cast<MsgType>(msgIntReceived);
-
-    std::string msg(
-        static_cast<char*>(payload.data()), payload.size()
-    );
+    auto [workerId, type, binary] = _receive();
 
     // process incoming message
-    std::cout << "From " << client_id << " Type: " << static_cast<int>(msgReceived) << ": " << msg << std::endl;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    std::cout << "From " << workerId << " Type: " << static_cast<int>(type) << std::endl;
 
 
     // server may reply now or later, or not at all
     FarmerData a{"SOLVER_ID", "PROBLEM_GUID", {1, 2, 3, 4, 5}, {{"a", {}}, {"b", {}}}};
+    _send(workerId, type, a);
 
-
-    _farmerSocket.send(zmq::buffer(client_id), zmq::send_flags::sndmore);
-    MsgType msgr = MsgType::FARMER_DATA;
-    int msgrInt = static_cast<int>(msgr);
-    _farmerSocket.send(zmq::buffer(&msgrInt, sizeof(msgrInt)), zmq::send_flags::sndmore);
-
-
-
-    std::vector<std::byte> data{};
-    auto const inserter = std::back_insert_iterator(data);
-    msgpack23::pack(inserter, a);
-
-
-
-    _farmerSocket.send(zmq::buffer(data), zmq::send_flags::none);
 }

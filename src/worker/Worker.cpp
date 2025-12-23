@@ -8,5 +8,6 @@ void Worker::run()
     for (;;)
     {
         _workerServer.server_loop();
+        break;
     }
 }
