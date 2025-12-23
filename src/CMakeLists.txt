@@ -9,3 +9,4 @@ add_subdirectory(common)
 
 target_link_libraries(farmer-worker-concept PUBLIC farmer)
 target_link_libraries(farmer-worker-concept PUBLIC worker)
+target_link_libraries(farmer-worker-concept PUBLIC common)
