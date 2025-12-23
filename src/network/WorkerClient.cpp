@@ -8,6 +8,8 @@
 #include <chrono>
 #include <thread>
 
+#include "WorkerStatus.h"
+
 
 std::string WorkerClient::_generate_worker_id()
 {
@@ -88,6 +90,18 @@ void WorkerClient::_handleWorkerSocketMsg()
 {
     auto [type, binary] = _receive();
 
+    // 1) Handle messages which don't depend on worker state
+    //######################################################
+    switch (type)
+    {
+    case MsgType::WORKER_STATUS_REQUEST:
+        _send(MsgType::WORKER_STATUS_RESPONSE, WorkerStatus(_myState));
+        return;
+    default: ;
+    }
+
+    // 2) Handle depending on the worker state
+    //######################################################
     switch (_myState)
     {
     case WorkerState::IDLE:
@@ -109,7 +123,7 @@ void WorkerClient::_handleWorkerSocketMsg()
                         // Simulate work
                         std::this_thread::sleep_for(std::chrono::milliseconds(3000));
 
-                        // Pass serialized results back to main thread
+                        // Pass serialized results back to main thread (ZeroMQ "recommended" way)
                         zmq::socket_t output(this->_ctx, zmq::socket_type::pair);
                         output.connect("inproc://thread_socket");
                         output.send(zmq::buffer(serialized), zmq::send_flags::none);
@@ -124,7 +138,6 @@ void WorkerClient::_handleWorkerSocketMsg()
         break;
     case WorkerState::WORKING:
         // Handling messages if the worker is working (work thread running)
-
         break;
     default: ;
     }

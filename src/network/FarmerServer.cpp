@@ -5,6 +5,7 @@
 #include "FarmerData.h"
 #include "msgpack23.h"
 #include "MsgType.h"
+#include "WorkerStatus.h"
 
 std::tuple<std::string, MsgType, std::vector<std::byte>> FarmerServer::_receive()
 {
@@ -56,9 +57,18 @@ void FarmerServer::server_loop()
     {
     case MsgType::WORK_REQUEST:
         _send(workerId, MsgType::FARMER_DATA, _farmerHandlers.workRequest(workerId));
+
+        // Ask worker for status
+        _send(workerId, MsgType::WORKER_STATUS_REQUEST);
         break;
     case MsgType::WORKER_RESULTS:
         _farmerHandlers.workerResults(workerId, msgpack23::unpack<WorkerResults>(binary));
+        break;
+    case MsgType::WORKER_STATUS_RESPONSE:
+        {
+            const auto status = msgpack23::unpack<WorkerStatus>(binary);
+            std::cout << "Worker " << workerId << " Status: " << static_cast<int>(status.state) << std::endl;
+        }
         break;
     default:
         std::cerr << "WARNING: " << workerId << " sent unhandled message type: " << static_cast<int>(type) << std::endl;
