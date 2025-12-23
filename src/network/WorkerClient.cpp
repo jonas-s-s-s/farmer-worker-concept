@@ -47,9 +47,17 @@ void WorkerClient::_send(MsgType type)
     _workerSocket.send(zmq::buffer(""), zmq::send_flags::none);
 }
 
+void WorkerClient::_send(MsgType type, const std::vector<std::byte>& payload)
+{
+    const int typeInt = static_cast<int>(type);
+    _workerSocket.send(zmq::buffer(&typeInt, sizeof(typeInt)), zmq::send_flags::sndmore);
+    _workerSocket.send(zmq::buffer(payload), zmq::send_flags::none);
+}
 
-WorkerClient::WorkerClient(const std::string& farmerAddress) :
-    _workerSocket(_ctx, zmq::socket_type::dealer), _threadSocket(_ctx, zmq::socket_type::pair)
+
+WorkerClient::WorkerClient(const std::string& farmerAddress, const WorkerHandlers& workerHandlers) :
+    _workerSocket(_ctx, zmq::socket_type::dealer), _workerHandlers(workerHandlers),
+    _threadSocket(_ctx, zmq::socket_type::pair)
 {
     //Set up callbacks for poller
     _poller.add(_workerSocket, zmq::event_flags::pollin,
@@ -94,14 +102,19 @@ void WorkerClient::_handleWorkerSocketMsg()
                 _workerThread = std::thread(
                     [this, data]
                     {
+                        const auto result = _workerHandlers.doWork(data);
+                        std::vector<std::byte> serialized;
+                        msgpack23::pack(std::back_inserter(serialized), result);
 
+                        // Simulate work
                         std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+
+                        // Pass serialized results back to main thread
+                        zmq::socket_t output(this->_ctx, zmq::socket_type::pair);
+                        output.connect("inproc://thread_socket");
+                        output.send(zmq::buffer(serialized), zmq::send_flags::none);
+
                         std::cout << "Worker thread finished. " << std::endl;
-
-                        zmq::socket_t xmitter(this->_ctx, zmq::socket_type::pair);
-                        xmitter.connect("inproc://thread_socket");
-                        xmitter.send(zmq::str_buffer("READY"), zmq::send_flags::none);
-
                     });
             }
             break;
@@ -119,11 +132,15 @@ void WorkerClient::_handleWorkerSocketMsg()
 
 void WorkerClient::_handleThreadSocketMsg()
 {
-    zmq::message_t msg;
-    auto r = _threadSocket.recv(msg, zmq::recv_flags::none);
+    zmq::message_t results;
+    auto r = _threadSocket.recv(results, zmq::recv_flags::none);
     _workerThread.join();
+
     // Send back WorkerResults
-    _send(MsgType::WORKER_RESULTS, WorkerResults({3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}));
+    _send(MsgType::WORKER_RESULTS, std::vector<std::byte>{
+              static_cast<std::byte*>(results.data()),
+              static_cast<std::byte*>(results.data()) + results.size()
+          });
 
     _myState = WorkerState::IDLE;
     // Ask farmer for more work

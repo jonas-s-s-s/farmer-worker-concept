@@ -5,10 +5,18 @@
 #include <random>
 #include <thread>
 
+#include "FarmerData.h"
 #include "msgpack23.h"
 #include "MsgType.h"
+#include "WorkerResults.h"
 #include "zmq.hpp"
 #include "zmq_addon.hpp"
+
+struct WorkerHandlers
+{
+    std::function<WorkerResults(const FarmerData& data)> doWork;
+};
+
 
 enum class WorkerState
 {
@@ -21,6 +29,8 @@ class WorkerClient
     zmq::context_t _ctx;
     zmq::socket_t _workerSocket;
     std::string _workerId;
+
+    WorkerHandlers _workerHandlers;
 
     // With this we can check multiple sockets for events in a callback-style syntax
     zmq::active_poller_t _poller;
@@ -40,12 +50,14 @@ class WorkerClient
 
     void _send(MsgType type);
 
+    void _send(MsgType type, const std::vector<std::byte>& payload);
+
 
     void _handleWorkerSocketMsg();
     void _handleThreadSocketMsg();
 
 public:
-    explicit WorkerClient(const std::string& farmerAddress);
+    explicit WorkerClient(const std::string& farmerAddress, const WorkerHandlers& workerHandlers);
 
     void client_loop();
 };
