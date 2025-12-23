@@ -10,7 +10,7 @@
 
 
 
-class WorkerServer
+class WorkerClient
 {
     zmq::context_t ctx;
     zmq::socket_t _workerSocket;
@@ -26,13 +26,13 @@ class WorkerServer
 
 
 public:
-    explicit WorkerServer(const std::string& farmerAddress);
+    explicit WorkerClient(const std::string& farmerAddress);
 
     void server_loop();
 };
 
 template <typename Packable>
-void WorkerServer::_send(MsgType type, const Packable& payload)
+void WorkerClient::_send(MsgType type, const Packable& payload)
 {
     std::vector<std::byte> serialized;
     msgpack23::pack(std::back_inserter(serialized), payload);

@@ -1,9 +1,9 @@
 #pragma once
-#include "WorkerServer.h"
+#include "WorkerClient.h"
 
 class Worker
 {
-    WorkerServer _workerServer;
+    WorkerClient _workerServer;
 
 public:
     explicit Worker(const std::string& farmerAddress) : _workerServer(farmerAddress)

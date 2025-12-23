@@ -1,10 +1,10 @@
-#include "WorkerServer.h"
+#include "WorkerClient.h"
 
 #include "FarmerData.h"
 #include "msgpack23.h"
 #include "MsgType.h"
 
-std::string WorkerServer::_generate_worker_id()
+std::string WorkerClient::_generate_worker_id()
 {
     // TODO: Is this good enough?
     auto t = std::chrono::steady_clock::now().time_since_epoch();
@@ -13,7 +13,7 @@ std::string WorkerServer::_generate_worker_id()
     return "worker_" + std::to_string(ts << 10 | std::uniform_int_distribution(0, 1023)(rng));
 }
 
-std::tuple<MsgType, std::vector<std::byte>> WorkerServer::_receive()
+std::tuple<MsgType, std::vector<std::byte>> WorkerClient::_receive()
 {
     zmq::message_t typeMsg;
     zmq::message_t payloadMsg;
@@ -35,14 +35,14 @@ std::tuple<MsgType, std::vector<std::byte>> WorkerServer::_receive()
     return {static_cast<MsgType>(type), payloadBinary};
 }
 
-void WorkerServer::_send(MsgType type)
+void WorkerClient::_send(MsgType type)
 {
     const int typeInt = static_cast<int>(type);
     _workerSocket.send(zmq::buffer(&typeInt, sizeof(typeInt)), zmq::send_flags::sndmore);
     _workerSocket.send(zmq::buffer(""), zmq::send_flags::none);
 }
 
-WorkerServer::WorkerServer(const std::string& farmerAddress):
+WorkerClient::WorkerClient(const std::string& farmerAddress):
     _workerSocket(ctx, zmq::socket_type::dealer)
 {
     // By using this ID farmer can send messages to this worker
@@ -52,7 +52,7 @@ WorkerServer::WorkerServer(const std::string& farmerAddress):
     _workerSocket.connect(farmerAddress);
 }
 
-void WorkerServer::server_loop()
+void WorkerClient::server_loop()
 {
     _send(MsgType::WORK_REQUEST);
 
