@@ -63,6 +63,9 @@ void FarmerServer::server_loop()
         break;
     case MsgType::WORKER_RESULTS:
         _farmerHandlers.workerResults(workerId, msgpack23::unpack<WorkerResults>(binary));
+
+        // Shut down worker
+        _send(workerId, MsgType::HARD_SHUTDOWN);
         break;
     case MsgType::WORKER_STATUS_RESPONSE:
         {

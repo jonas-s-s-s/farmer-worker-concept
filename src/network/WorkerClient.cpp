@@ -97,6 +97,9 @@ void WorkerClient::_handleWorkerSocketMsg()
     case MsgType::WORKER_STATUS_REQUEST:
         _send(MsgType::WORKER_STATUS_RESPONSE, WorkerStatus(_myState));
         return;
+    case MsgType::HARD_SHUTDOWN:
+        // There is no way to end the worker thread safely, std::terminate() is the same as this
+        throw std::runtime_error("Received hard shutdown command from farmer.");
     default: ;
     }
 
