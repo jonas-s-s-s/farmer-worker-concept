@@ -1,9 +1,3 @@
-[submodule "external/Eigen3"]
-	path = external/Eigen3
-	url = https://github.com/SmartCGMS/Eigen3.git
-[submodule "external/pagmo"]
-	path = external/pagmo
-	url = https://github.com/jonas-s-s-s/pagmo2.git
 [submodule "external/libzmq"]
 	path = external/libzmq
 	url = https://github.com/zeromq/libzmq.git
