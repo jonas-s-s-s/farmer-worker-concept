@@ -8,6 +8,7 @@
 #include <chrono>
 #include <thread>
 
+#include "BinariesRequest.h"
 #include "WorkerStatus.h"
 
 
@@ -86,6 +87,25 @@ WorkerClient::WorkerClient(const std::string& farmerAddress, const WorkerHandler
     _send(MsgType::WORK_REQUEST);
 }
 
+void WorkerClient::_start_worker_thread(const std::string& solverID)
+{
+    _myState = WorkerState::WORKING;
+    _workerThread = std::thread(
+        [this, solverID]()
+        {
+            const auto result = _workerHandlers.doWork(solverID);
+            std::vector<std::byte> serialized;
+            msgpack23::pack(std::back_inserter(serialized), result);
+
+            // Pass serialized results back to main thread (ZeroMQ "recommended" way)
+            zmq::socket_t output(this->_ctx, zmq::socket_type::pair);
+            output.connect("inproc://thread_socket");
+            output.send(zmq::buffer(serialized), zmq::send_flags::none);
+
+            std::cout << "Worker thread finished. " << std::endl;
+        });
+}
+
 void WorkerClient::_handleWorkerSocketMsg()
 {
     auto [type, binary] = _receive();
@@ -114,25 +134,28 @@ void WorkerClient::_handleWorkerSocketMsg()
         {
         case MsgType::FARMER_DATA:
             {
-                auto data = msgpack23::unpack<FarmerData>(binary);
-                _myState = WorkerState::WORKING;
-                _workerThread = std::thread(
-                    [this, data]
-                    {
-                        const auto result = _workerHandlers.doWork(data);
-                        std::vector<std::byte> serialized;
-                        msgpack23::pack(std::back_inserter(serialized), result);
+                const auto data = msgpack23::unpack<FarmerData>(binary);
+                _workerHandlers.saveData(data);
 
-                        // Simulate work
-                        std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+                if (_workerHandlers.hasBinaries(data.problemGUID))
+                {
+                    // Can start doing work now, has all binary files
+                    _start_worker_thread(data.solverID);
+                }
+                else
+                {
+                    // Needs to first get required binaries from farmer
+                    _send(MsgType::BINARIES_REQUEST, BinariesRequest(data.solverID, data.problemGUID));
+                }
+            }
+            break;
+        case MsgType::FARMER_BINARIES:
+            {
+                const auto binaries = msgpack23::unpack<FarmerBinaries>(binary);
 
-                        // Pass serialized results back to main thread (ZeroMQ "recommended" way)
-                        zmq::socket_t output(this->_ctx, zmq::socket_type::pair);
-                        output.connect("inproc://thread_socket");
-                        output.send(zmq::buffer(serialized), zmq::send_flags::none);
-
-                        std::cout << "Worker thread finished. " << std::endl;
-                    });
+                _workerHandlers.saveBinaries(binaries);
+                // We got all required binaries, work can now begin
+                _start_worker_thread(binaries.solverID);
             }
             break;
         default: ;

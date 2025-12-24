@@ -2,6 +2,8 @@
 
 #include <utility>
 
+#include "BinariesRequest.h"
+#include "FarmerBinaries.h"
 #include "FarmerData.h"
 #include "msgpack23.h"
 #include "MsgType.h"
@@ -50,22 +52,31 @@ void FarmerServer::server_loop()
     auto [workerId, type, binary] = _receive();
 
     // Incoming message
-    std::cout << "From " << workerId << " Type: " << static_cast<int>(type) << std::endl;
+    std::cout << "[" << msg_type_to_string(type) << "] from: " << workerId << std::endl;
 
     // Determine farmer's action depending on the message type
     switch (type)
     {
     case MsgType::WORK_REQUEST:
+
+        // TODO: Implement waiting for all worker results here
         _send(workerId, MsgType::FARMER_DATA, _farmerHandlers.workRequest(workerId));
 
         // Ask worker for status
-        _send(workerId, MsgType::WORKER_STATUS_REQUEST);
+        //_send(workerId, MsgType::WORKER_STATUS_REQUEST);
         break;
     case MsgType::WORKER_RESULTS:
         _farmerHandlers.workerResults(workerId, msgpack23::unpack<WorkerResults>(binary));
 
         // Shut down worker
-        _send(workerId, MsgType::HARD_SHUTDOWN);
+        //_send(workerId, MsgType::HARD_SHUTDOWN);
+        break;
+    case MsgType::BINARIES_REQUEST:
+        {
+            const auto binRequest = msgpack23::unpack<BinariesRequest>(binary);
+            // TODO: Add handler to get real binaries from filesystem
+            _send(workerId, MsgType::FARMER_BINARIES, FarmerBinaries(binRequest.solverID, binRequest.problemGUID, {{"A", {}}, {"B", {}}}));
+        }
         break;
     case MsgType::WORKER_STATUS_RESPONSE:
         {

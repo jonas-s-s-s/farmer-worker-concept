@@ -5,7 +5,7 @@
 FarmerData Farmer::_handleWorkRequest(const std::string& workerId)
 {
     std::cout << "Handling " << workerId << " work request..." << std::endl;
-    return FarmerData{"SOLVER_ID", "PROBLEM_GUID", {1, 2, 3, 4, 5}, {{"a", {}}, {"b", {}}}};
+    return FarmerData{"SOLVER_ID", "PROBLEM_GUID", {1, 2, 3, 4, 5}};
 }
 
 void Farmer::_handleWorkerResults(const std::string& workerId, const WorkerResults& results)
@@ -16,7 +16,7 @@ void Farmer::_handleWorkerResults(const std::string& workerId, const WorkerResul
     {
         std::cout << result << ", ";
     }
-    std::cout << "}" << std::endl;
+    std::cout << "}" << std::endl << std::endl;
 }
 
 void Farmer::run()

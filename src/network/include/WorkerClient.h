@@ -5,6 +5,7 @@
 #include <random>
 #include <thread>
 
+#include "FarmerBinaries.h"
 #include "FarmerData.h"
 #include "msgpack23.h"
 #include "MsgType.h"
@@ -14,7 +15,10 @@
 
 struct WorkerHandlers
 {
-    std::function<WorkerResults(const FarmerData& data)> doWork;
+    std::function<void(const FarmerData& data)> saveData;
+    std::function<bool(const std::string& problemGUID)> hasBinaries;
+    std::function<WorkerResults(const std::string& solverID)> doWork;
+    std::function<void(const FarmerBinaries& binaries)> saveBinaries;
 };
 
 
@@ -55,6 +59,8 @@ class WorkerClient
 
     void _handleWorkerSocketMsg();
     void _handleThreadSocketMsg();
+
+    void _start_worker_thread(const std::string& solverID);
 
 public:
     explicit WorkerClient(const std::string& farmerAddress, const WorkerHandlers& workerHandlers);
